@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors } from '@/core/theme/colors';
+import { COLORS } from '@/core/theme/colors';
 
 interface TimerRingProps {
   /** 0..1 */
@@ -29,7 +29,7 @@ export function TimerRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={colors.border}
+          stroke={COLORS.border}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -37,7 +37,7 @@ export function TimerRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={colors.accent}
+          stroke={COLORS.accentFocus}
           strokeWidth={strokeWidth}
           fill="none"
           strokeLinecap="round"
@@ -47,7 +47,7 @@ export function TimerRing({
           origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
-      <Text style={{ color: colors.textPrimary, fontSize: 48, fontWeight: '200' }}>{label}</Text>
+      <Text style={{ color: COLORS.textPrimary, fontSize: 48, fontWeight: '200' }}>{label}</Text>
     </View>
   );
 }

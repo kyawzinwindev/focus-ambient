@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-import { colors } from '@/core/theme/colors';
+import { COLORS } from '@/core/theme/colors';
 import { SOUNDS } from '../constants/sounds';
 
 /** Placeholder grid of ambient sounds. */
@@ -16,14 +16,14 @@ export function SoundGrid() {
             paddingVertical: 20,
             alignItems: 'center',
             borderRadius: 16,
-            backgroundColor: colors.surface,
+            backgroundColor: COLORS.surface,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: COLORS.border,
           }}
         >
-          <Text style={{ color: colors.textPrimary }}>{sound.name}</Text>
+          <Text style={{ color: COLORS.textPrimary }}>{sound.name}</Text>
           {sound.isPremium && (
-            <Text style={{ color: colors.locked, fontSize: 11, marginTop: 4 }}>Locked</Text>
+            <Text style={{ color: "#FBBF24", fontSize: 11, marginTop: 4 }}>Locked</Text>
           )}
         </View>
       ))}

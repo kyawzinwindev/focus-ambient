@@ -1,61 +1,71 @@
-import { createMMKV } from 'react-native-mmkv';
+import { createMMKV, type MMKV } from 'react-native-mmkv';
 
-import type { ThemeName } from '@/core/theme/colors';
+/** Singleton MMKV instance for the whole app. */
+export const storage: MMKV = createMMKV({ id: 'focus-ambient-storage' });
 
-export const storage = createMMKV({ id: 'focus-ambient' });
+export interface TimerDurations {
+  focus: number;
+  shortBreak: number;
+  longBreak: number;
+}
 
-export const STORAGE_KEYS = {
-  preferences: 'user.preferences',
-  theme: 'user.theme',
+/** Default durations, in minutes. */
+const DEFAULT_TIMER_DURATIONS: TimerDurations = { focus: 25, shortBreak: 5, longBreak: 15 };
+
+const KEYS = {
+  timerDurations: 'timer.durations',
+  sessionsDate: 'sessions.date',
+  sessionsCount: 'sessions.count',
   unlockedSoundIds: 'sounds.unlockedIds',
 } as const;
 
-export interface UserPreferences {
-  /** Default focus session length in minutes. */
-  focusMinutes: number;
-  keepScreenAwake: boolean;
-  hapticsEnabled: boolean;
-}
-
-export const DEFAULT_PREFERENCES: UserPreferences = {
-  focusMinutes: 25,
-  keepScreenAwake: true,
-  hapticsEnabled: true,
-};
-
-function getJSON<T>(key: string, fallback: T): T {
+function readJSON<T>(key: string): T | undefined {
   const raw = storage.getString(key);
-  if (raw === undefined) return fallback;
+  if (raw === undefined) return undefined;
   try {
     return JSON.parse(raw) as T;
   } catch {
-    return fallback;
+    return undefined;
   }
 }
 
-function setJSON<T>(key: string, value: T): void {
-  storage.set(key, JSON.stringify(value));
+/** Today's local date as `YYYY-MM-DD`. */
+function todayString(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
-export const preferencesStorage = {
-  get: (): UserPreferences => ({
-    ...DEFAULT_PREFERENCES,
-    ...getJSON<Partial<UserPreferences>>(STORAGE_KEYS.preferences, {}),
-  }),
-  set: (prefs: Partial<UserPreferences>): void =>
-    setJSON(STORAGE_KEYS.preferences, { ...preferencesStorage.get(), ...prefs }),
-};
+export function getTimerDurations(): TimerDurations {
+  return { ...DEFAULT_TIMER_DURATIONS, ...readJSON<Partial<TimerDurations>>(KEYS.timerDurations) };
+}
 
-export const themeStorage = {
-  get: (): ThemeName => (storage.getString(STORAGE_KEYS.theme) === 'light' ? 'light' : 'dark'),
-  set: (theme: ThemeName): void => storage.set(STORAGE_KEYS.theme, theme),
-};
+export function setTimerDurations(durations: TimerDurations): void {
+  storage.set(KEYS.timerDurations, JSON.stringify(durations));
+}
 
-export const unlockedSoundsStorage = {
-  get: (): string[] => getJSON<string[]>(STORAGE_KEYS.unlockedSoundIds, []),
-  unlock: (soundId: string): void => {
-    const current = unlockedSoundsStorage.get();
-    if (!current.includes(soundId)) setJSON(STORAGE_KEYS.unlockedSoundIds, [...current, soundId]);
-  },
-  isUnlocked: (soundId: string): boolean => unlockedSoundsStorage.get().includes(soundId),
-};
+export function getCompletedSessionsToday(): number {
+  if (storage.getString(KEYS.sessionsDate) !== todayString()) return 0;
+  return storage.getNumber(KEYS.sessionsCount) ?? 0;
+}
+
+export function incrementCompletedSessionsToday(): number {
+  const next = getCompletedSessionsToday() + 1;
+  storage.set(KEYS.sessionsDate, todayString());
+  storage.set(KEYS.sessionsCount, next);
+  return next;
+}
+
+export function getUnlockedSoundIds(): string[] {
+  const ids = readJSON<unknown>(KEYS.unlockedSoundIds);
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+export function unlockSoundId(id: string): string[] {
+  const current = getUnlockedSoundIds();
+  if (current.includes(id)) return current;
+  const updated = [...current, id];
+  storage.set(KEYS.unlockedSoundIds, JSON.stringify(updated));
+  return updated;
+}

@@ -1,0 +1,4 @@
+nodeLinker: hoisted
+strictPeerDependencies: false
+minimumReleaseAgeExclude:
+  - lucide-react-native@1.81.0
